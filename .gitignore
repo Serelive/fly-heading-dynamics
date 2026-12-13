@@ -1,0 +1,28 @@
+# Private course readings and team notes
+/materials/
+
+# Local runs (curated reference files live in results/)
+/outputs/
+/scripts/*.png
+/scripts/*.csv
+
+# Python, uv and test tools
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.ipynb_checkpoints/
+
+# Local settings
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
