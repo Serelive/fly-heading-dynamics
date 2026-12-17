@@ -1,8 +1,8 @@
 # 实验结果索引
 
-[项目首页](../README.md) · [复现命令和字段说明](../docs/reproduce.md) · [V5 报告](../docs/report-v5.pdf)
+[项目首页](../README.md) · [复现命令和字段说明](../docs/reproduce.md) · [文献导读](../docs/reading.md) · [V6 报告](../docs/report-v6.pdf)
 
-## V5 共同框架
+## V6 共同框架
 
 | 内容 | 图与数据 | 源程序 |
 |---|---|---|
