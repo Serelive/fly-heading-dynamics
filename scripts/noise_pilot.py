@@ -91,10 +91,10 @@ def main():
         clean = circuit_path(net, initial, speed, np.zeros(len(KNOT_TIMES)))
         if np.max(np.abs(prior - clean)) > 0.01:
             raise ValueError("The no-noise control differs from the original pilot.")
-        noisy = np.stack([circuit_path(net, initial, speed, row) for row in knot_samples])
-        check = np.stack(
-            [circuit_path(net, initial, speed, row, tight=True) for row in knot_samples[:4]]
+        noisy = np.stack(
+            [circuit_path(net, initial, speed, row, tight=True) for row in knot_samples]
         )
+        check = np.stack([circuit_path(net, initial, speed, row) for row in knot_samples[:4]])
         print(
             f"{speed:g} deg/s: max trajectory solver check = "
             f"{np.max(np.abs(check - noisy[:4])):.5f} deg"

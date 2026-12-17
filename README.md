@@ -1,76 +1,77 @@
-# BIO4502e · 果蝇朝向回路动力学
+# 从细胞回路到连续吸引子：果蝇如何记住并更新朝向？
 
-**同样转过 90°，果蝇朝向回路模型会记住多少？** 本项目用 Turner-Evans 等人的速率模型模拟黑暗中的转向，比较理想积分器与 E-PG 群体解码的朝向。四位组员共用同一条基线，从五个候选方向中各选一项。这里的预实验是模型模拟，不能直接当作真实果蝇的测量结果。
+BIO4502e 计算神经科学 · 2026 年 12 月 22 日课堂汇报 · V5 组内研究进度
+
+[阅读 13 页报告](docs/report-v5.pdf) · [编辑 Word 版](docs/report-v5.docx) · [全部结果与原始表格](results/README.md) · [复现指南](docs/reproduce.md)
+
+**果蝇在黑暗中慢慢转过 90°，停下来时脑内的指南针指向哪里？** 我们从 Turner-Evans 等（2017）的 EPG–PEN 回路出发，尝试在保留两类细胞和偏移反馈的条件下，实现 Noorman 等（2024）描述的连续记忆机制。再把果蝇真实的转速输入模型，分别检验记忆、积分均匀性和累计转角的准确性。
+
+![以 10°/s 慢转 90° 时的累计读数，以及恒定 30°/s 时的峰速](results/equilibrium/intro.png)
+
+## 共同框架已完成哪些实验？
+
+### 慢转能跟上，匀速仍有波动
+
+两套双层模型都有 54 个 EPG 和左右各 9 个 PEN。调参模型用七个连接参数改变反馈形状、局部兴奋和全局抑制。每次从同一起点转 90°，第 10 秒停步，第 12 秒读数。
+
+| 转速 | 原模型 | 调参模型 | 理想转角 |
+|---:|---:|---:|---:|
+| 10°/s | 0.54° | 90.19° | 90° |
+| 15°/s | 0.81° | 90.19° | 90° |
+| 20°/s | 78.89° | 90.17° | 90° |
+| 30°/s | 80.48° | 90.14° | 90° |
+| 45°/s | 80.77° | 89.99° | 90° |
+| 60°/s | 80.86° | 89.68° | 90° |
+
+在 ±0.1°/s 下，调参模型均跨过一个 40° 周期。恒定 30°/s 时平均增益约 0.999，瞬时峰速仍在 27.82～31.89°/s 之间波动。[停步读数](results/connection_tuning/turn90.csv) · [恒速结果](results/connection_tuning/motion.csv) · [参数敏感性](results/connection_tuning/sensitivity.csv)
+
+### 平衡状态能否连成一圈？
+
+![左图为平衡环在群体向量平面上的投影，右图为人工平移后撤去输入时的峰位变化](results/equilibrium/manifold.png)
+
+数值检验得到 18 条首尾相接的平衡线段，相邻端点的解码角相差 20°。每段取 101 点，最大稳态残差约 1.4 × 10⁻¹⁴。每段内部有一个中性方向，另 71 个方向的特征值实部均小于 −5.63 s⁻¹。顶点附近的局部吸引性与精确参数解的存在性仍待证明。人工平移的状态可能偏离平衡环，初期曾观察到最高约 1.66° 的调整。[逐段检验](results/equilibrium/segments.csv) · [静止实验](results/connection_tuning/rest.csv)
+
+### 四组数据的周期性误差
+
+![真实果蝇、2017 原模型、调参模型及 2024 六单元模型的周期振幅与拟合解释度](results/periodic/extended.png)
+
+使用 10 只果蝇的行为转速，分左右转向分析，每组 20 个点。每圈 9 次对应双层模型的 40° 连接周期。六单元单环另看每圈 6 次和 12 次。R² 表示该周期对角度箱之间速度残差差异的解释度。[四频原图](results/periodic/comparison.png) · [扩展图 PDF](results/periodic/extended.pdf)
+
+| 每圈 9 次，中位数 | 果蝇实测 | 2017 原模型 | 调参模型 | 2024 单环复现（N=6，JE=4） |
+|---|---:|---:|---:|---:|
+| 振幅（°/s） | 0.411 | 4.492 | 1.172 | 0.380 |
+| R² | 0.0059 | 0.6477 | 0.1751 | 0.0195 |
+
+### 周期项弱，长期角误差仍然很大
+
+![同一行为轨迹的多时间窗误差，以及每只果蝇的增益和周期项留出检验](results/heading/errors.png)
+
+用行为朝向作参照，剔除朝向字段与转速明显不一致的 377、378 号，保留 8 只、40 段。10 秒窗的平均绝对角误差中位数为果蝇 **56.06°**、原模型 **15.61°**、调参模型 **7.84°**。钙信号滤波和角速度输入的差别也会影响比较。
+
+每只果蝇用四段拟合、留一段检验。10 秒窗中，固定增益模型残差为 **38.48°**，单独引入 40° 周期项为 **56.00°**。增益项比所测周期项更有解释力，个体误差降幅中位数为 28.5%。剩余误差的来源仍待研究。[每只果蝇的结果](results/heading/gain_cv.csv) · [两种参照和阈值](results/heading/windows.csv)
+
+## 四人并行分工
+
+发起人负责共同框架与预实验，并建议认领方向三。每人从同一基线独立开展一项研究，具体人选由组内确认。以下为后续任务，已有证据见上文和结果索引。
+
+| 方向 | 从哪里开始 | 交付的关键对照 |
+|---|---|---|
+| 一 · 真实连接组 | [突触数与矩阵](results/connectome/) · [提取脚本](scripts/connectome.py) · 报告第 9 页 | 数量与排列、真实与对称化连接任选一组。同步比较总波动、周期项和终点误差。增加细胞类型可选做。 |
+| 二 · 噪声与扩散 | [共同输入预实验](scripts/noise_pilot.py) · [误差曲线](results/heading/) · 第 10 页 | 固定平均增益，比较静止、转动和反转时的平均偏差与试次分散。 |
+| 三 · 连续环形吸引子的数学性质与朝向编码准确性 | [平衡线段](scripts/equilibrium.py) · [候选网络](scripts/connection_tuning.py) · 第 11 页 | 推导连续平衡条件、检验内部稳定性、测初始角到稳定角的映射。顶点和精确参数证明为拓展。 |
+| 四 · 增益与校准 | [增益与留出检验](scripts/heading.py) · 第 12 页 | 扫描输入系数，比较平均增益和线性度，再检验个体校准能否降低留出误差。 |
 
 ## 第一次运行
 
-安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 Git 后，在仓库根目录运行以下命令。uv 会按 `.python-version` 选择 Python 3.13，并按 `uv.lock` 创建本地环境。仅需 CPU，无需单独下载课程材料。
+安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 Git 后，在终端运行以下命令。已克隆的同学可在仓库根目录从 `uv sync` 开始。
 
 ```sh
+git clone https://github.com/Serelive/fly-heading-dynamics.git
+cd fly-heading-dynamics
 uv sync --locked
-uv run python scripts/pilot.py
+uv run --locked python scripts/reproduce.py quick
 ```
 
-打开 `outputs/pilot.png` 和 `outputs/pilot_results.csv`。第 12 秒时，10°/s 和 60°/s 两组的解码转角应分别约为 **0.54°** 和 **80.86°**。可与[参考数据](results/pilot_results.csv)对照。若图中文字显示为方框，请安装 Noto Sans CJK SC、微软雅黑或苹方等中文字体后重新运行。
+`quick` 重新计算平衡环和慢转示例，使用仓库内的表格重画四组比较和路径误差。打开 `outputs/equilibrium/`、`outputs/periodic/` 和 `outputs/heading/` 查看。所有公开参考图表在 [results](results/README.md)。V5 报告末页提到的 V2 附件已整合进本仓库，新分析也可直接复现。
 
-![快慢转参考图。上排为 E-PG 活动，下排比较理想积分器和解码转角。](results/pilot.png)
-
-## 选择实验
-
-| 方向 | 运行命令 | 主要对照 |
-| --- | --- | --- |
-| 共同基线 | `uv run python scripts/pilot.py` | 快转、慢转、反向与静止 |
-| 速度扫描 | `uv run python scripts/speed_sweep.py` | 10、15、20、30、45、60°/s 的正反向转动 |
-| 候选一 · 理论预测 | `uv run python scripts/theory_pilot.py` | 独立校准的单角度方程与完整回路 |
-| 候选二 · 回路连接 | `uv run python scripts/feedback_pilot.py` | 改变 P-EN 反馈偏移，保持总权重 |
-| 候选三 · 转速顺序 | `uv run python scripts/followup_pilot.py` | 交换快慢两段的顺序 |
-| 候选四 · 起始位置 | `uv run python scripts/followup_pilot.py` | 改变起始活动峰位置，配对零输入对照 |
-| 候选五 · 输入噪声 | `uv run python scripts/noise_pilot.py` | 共用 32 条噪声序列，随机种子为 20261213 |
-
-每个脚本在当前目录的 `outputs/` 下生成同名 PNG 和以 `_results.csv` 结尾的数据表。再次运行会覆盖该脚本的本地输出。仓库中的 [results/](results/) 保存原始参考图表，供回归测试和组内对照。
-
-## 共用模型与读数
-
-- [原模型](src/fly_heading_dynamics/turner_evans_core.py)包含 54 个 E-PG 单元和左右各 9 个 P-EN 单元。连接变体可参考 [feedback_pilot.py](scripts/feedback_pilot.py)，在自己的脚本内构造。
-- [模拟接口](src/fly_heading_dynamics/simulation.py)以秒、度和度每秒为单位。基准试次先预平衡，再用静止期补齐时间，转过 ±90° 后在第 10 秒停步，第 12 秒再次读数。零转速为全程静止对照。
-- `run_trial` 返回理想转角、相对起点的解码转角和 E-PG 活动矩阵。自定义轨迹用 `run_phases`，按顺序传入 `(持续秒数, 角速度)`。总时长应为采样间隔 0.02 秒的整数倍。
-- 起始位置实验以共同原点读角，净转角为终点减起点。`after_stop_12s_deg` 指停步 **12 秒后** 的读数。反馈实验使用持续输入，统计第 6–12 秒的平均峰速。
-
-例如，在自己的脚本中比较先慢后快的转向与理想积分器。
-
-```python
-from fly_heading_dynamics import Network, initial_bump, run_phases
-from fly_heading_dynamics.simulation import SAMPLE_DT, TURN_END
-
-net = Network(1.0)
-phases = [(4, 0), (3, 10), (3, 20), (2, 0)]
-ideal, decoded, rates = run_phases(net, initial_bump(net), phases)
-stop = round(TURN_END / SAMPLE_DT)
-print(ideal[stop], decoded[stop], decoded[-1])  # 约 90、53.67、40.90 度
-```
-
-## 四人协作
-
-1. 在 GitHub Issue 中确认每人负责的方向和对照。同步 `main` 后为自己的方向新建分支，例如 `git switch -c experiment/turn-order`。
-2. 在 `scripts/` 下新建独立脚本，复用共享包。候选三和四共用一份预实验脚本，扩展时请各自取名。用 `fly_heading_dynamics.reporting.output_path` 指定独立的输出文件名。
-3. 提交脚本、必要的测试和简短说明。选定的主图和关键 CSV 可放在 `results/<方向>/`。记录实验条件、随机种子、复现命令和结论，便于最后合并报告。
-4. 发起 Pull Request，请另一位组员复跑并检查对照。修改公共模型或读数时，说明对其他方向的影响。新增依赖用 `uv add`，开发工具用 `uv add --dev`，同时提交 `pyproject.toml` 和 `uv.lock`。
-
-`materials/`、`outputs/` 和 `.venv/` 仅保留在本地。请勿将课程讲义、论文或组内讨论稿加入提交。
-
-## 检查修改
-
-```sh
-uv run ruff check
-uv run ruff format --check
-uv run pytest -q -m "not slow"
-uv run pytest -q
-```
-
-前三条适合开发时快速检查。最后一条还会在临时目录运行全部六个脚本，检查 PNG 生成情况并逐行比对参考 CSV。不同平台的数值积分可能有微小差别，角度允许 0.01° 的绝对误差。GitHub Actions 在向 `main` 推送或发起 Pull Request 时运行格式、静态检查和完整测试。
-
-## 模型出处与署名
-
-Turner-Evans et al. (2017), *Angular velocity integration in a fly heading circuit*, eLife. [论文图 10](https://elifesciences.org/articles/23496#fig10) · [作者代码固定版本](https://github.com/hrouault/ang_veloc_integr/tree/d20978df4580dd215a7390957ccbcbd1ff5b6a60)
-
-`turner_evans_core.py` 从作者的 `veloc_integr.py` 中提取回路定义和动力学，保留原版权声明。原模型的许可见 [LICENSE_original_model.md](LICENSE_original_model.md)。本组的复现实验脚本和图表由发起人与 AI 助手协作整理。
+各方向建议从更新后的 `main` 新建各自分支。在 `scripts/` 加入独立脚本，提交主图、CSV、运行命令和结果解释。记录起点、单位、采样步长及随机种子，开 Pull Request 供同学复跑。[完整运行命令、数据和文献](docs/reproduce.md)
